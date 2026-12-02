@@ -117,7 +117,7 @@ func TestOnlyTheSuperadminSignsIn(t *testing.T) {
 	if code != http.StatusSeeOther || c == "" {
 		t.Fatalf("superadmin: %d", code)
 	}
-	if code, body := getPage(t, ts, "/review", c); code != http.StatusOK || !strings.Contains(body, "Queue (0)") {
+	if code, body := getPage(t, ts, "/review", c); code != http.StatusOK || !strings.Contains(body, "All caught up") {
 		t.Fatalf("page: %d", code)
 	}
 }
@@ -156,7 +156,7 @@ func TestActionsNeedTheSessionsToken(t *testing.T) {
 	_, c := signIn(t, ts, "hails", "right password")
 	_, page := getPage(t, ts, "/review", c)
 	csrf := csrfOf(t, page)
-	if !strings.Contains(page, "Omega Ruby: 2 addresses") || !strings.Contains(page, "1 not in the published list (1)") {
+	if !strings.Contains(page, "Pokémon Omega Ruby") || !regexp.MustCompile(`class="stat good"><span class="n">1</span>`).MatchString(page) || !strings.Contains(page, `<span class="n">1</span><span class="l">In the published list`) {
 		t.Fatalf("package not shown as expected:\n%s", page)
 	}
 
@@ -234,4 +234,24 @@ func setupWithStore(t *testing.T, st *store) (*httptest.Server, *server) {
 	ts := httptest.NewServer(s.routes())
 	t.Cleanup(ts.Close)
 	return ts, s
+}
+
+func TestStylesServedAndNoInlineStyles(t *testing.T) {
+	ts, _, _ := adminSetup(t)
+	for _, p := range []string{"/review/static/review.css", "/review/static/fonts/figtree-latin.woff2"} {
+		if code, _ := getPage(t, ts, p, ""); code != http.StatusOK {
+			t.Fatalf("%s: %d", p, code)
+		}
+	}
+	if code, _ := getPage(t, ts, "/review/static/fonts/", ""); code != http.StatusNotFound {
+		t.Fatalf("folder listing: %d", code)
+	}
+	_, c := signIn(t, ts, "hails", "right password")
+	_, page := getPage(t, ts, "/review", c)
+	_, login := getPage(t, ts, "/review/login", "")
+	for _, p := range []string{page, login} {
+		if strings.Contains(p, "style=") || strings.Contains(p, "<style") || strings.Contains(p, "<script") {
+			t.Fatal("inline style or script on a page the CSP would block")
+		}
+	}
 }
