@@ -13,6 +13,8 @@ RestartSec=5
 Environment=NMSUBMIT_LISTEN=127.0.0.1:8087
 Environment=NMSUBMIT_DATA=/opt/nativemons-submit/data
 Environment=NMSUBMIT_TRUST_PROXY=1
+# The review page (NMSUBMIT_ADMIN_LISTEN, NMSUBMIT_ADMIN_USER, NMSUBMIT_DB_*); without the file it stays off.
+EnvironmentFile=-/opt/nativemons-submit/review.env
 
 # It only needs to listen on localhost and write its data folder: everything else is closed.
 NoNewPrivileges=true

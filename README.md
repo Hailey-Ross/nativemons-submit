@@ -16,7 +16,8 @@ It trusts nothing it's sent:
 - Every refusal is a strike: too many from an address (10 an hour) or a proven install (5 a day) block it for
   a day, before anything else it sends is read. Blocks outlast restarts. Refusals are logged for
   `review refusals`.
-- Nothing reaches nativeMons until a person approves it.
+- Nothing reaches nativeMons until a person approves it, on the server or on the review page
+  (`/review`, FlexDex superadmin sign-in only; see [Deploying](deploy/README.md)).
 
 ## Docs
 
@@ -47,7 +48,8 @@ go test ./...
 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o nativemons-submit .
 ```
 
-No dependencies beyond Go's standard library.
+The public API uses only Go's standard library. The review page adds the MySQL driver (for the FlexDex
+account check) and `golang.org/x/crypto/bcrypt`.
 
 ## License
 

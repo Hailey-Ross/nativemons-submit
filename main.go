@@ -1,7 +1,8 @@
 // nativemons-submit: the submission service at submit.hails.app. It takes signed packages from the
 // nativeMons launcher (Zakuro hint lists first), checks everything about them, and queues them for review.
 //
-//	nativemons-submit serve                        (NMSUBMIT_LISTEN, NMSUBMIT_DATA, NMSUBMIT_TRUST_PROXY=1)
+//	nativemons-submit serve                        (NMSUBMIT_LISTEN, NMSUBMIT_DATA, NMSUBMIT_TRUST_PROXY=1; the review
+//	                                               page with NMSUBMIT_ADMIN_LISTEN, _ADMIN_USER and NMSUBMIT_DB_*)
 //	nativemons-submit review list [approved|rejected]
 //	nativemons-submit review show <receipt>
 //	nativemons-submit review approve|reject <receipt>
@@ -48,6 +49,9 @@ func main() {
 			IdleTimeout:       60 * time.Second,
 			MaxHeaderBytes:    8 << 10,
 		}
+		if addr := os.Getenv("NMSUBMIT_ADMIN_LISTEN"); addr != "" {
+			startAdmin(s, addr)
+		}
 		log.Printf("listening on %s", srv.Addr)
 		log.Fatal(srv.ListenAndServe())
 	case "review":
@@ -61,6 +65,25 @@ func main() {
 		fmt.Fprintln(os.Stderr, "usage: nativemons-submit serve | review ...")
 		os.Exit(2)
 	}
+}
+
+// startAdmin serves the review page on its own address (NMSUBMIT_ADMIN_USER signs in with FlexDex).
+func startAdmin(s *server, addr string) {
+	user := os.Getenv("NMSUBMIT_ADMIN_USER")
+	if user == "" {
+		log.Fatal("NMSUBMIT_ADMIN_LISTEN needs NMSUBMIT_ADMIN_USER")
+	}
+	acc, err := openAccounts()
+	if err != nil {
+		log.Fatal(err)
+	}
+	a := newAdmin(s, acc, user, env("NMSUBMIT_ORIGIN", "https://submit.hails.app"))
+	srv := &http.Server{Addr: addr, Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second,
+		WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 8 << 10}
+	go func() {
+		log.Printf("review page on %s", addr)
+		log.Fatal(srv.ListenAndServe())
+	}()
 }
 
 func review(st *store, args []string) int {

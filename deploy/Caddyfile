@@ -8,6 +8,14 @@ submit.hails.app {
         }
         reverse_proxy 127.0.0.1:8087
     }
+    # The review page: its own listener, FlexDex superadmin sign-in only.
+    @review path /review /review/*
+    handle @review {
+        request_body {
+            max_size 16KB
+        }
+        reverse_proxy 127.0.0.1:8089
+    }
     handle {
         respond "Not found" 404
     }
