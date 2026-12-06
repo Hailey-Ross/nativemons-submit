@@ -224,13 +224,13 @@ var pages = template.Must(template.New("").Parse(`
 
 {{define "login"}}{{template "head"}}<div class="login-wrap"><div class="login">
 {{template "brand"}}
-<h1>Sign in</h1><p class="sub">Reviewers only.</p>
+<h1>Sign in</h1><p class="sub">Use your FlexDex account from pogo.hails.app.</p>
 {{if .Error}}<div class="alert">{{.Error}}</div>{{end}}
 <form method="post" action="/review/login">
 <label class="field"><span>Username</span><input type="text" name="username" value="{{.Username}}" autocomplete="username" autofocus required></label>
 <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
 <button class="btn go" type="submit">Sign in</button></form>
-<div class="foot">Only the reviewer account can sign in here.</div>
+<div class="foot">Only the FlexDex superadmin can sign in here.</div>
 </div></div></body></html>{{end}}
 
 {{define "page"}}{{template "head"}}
